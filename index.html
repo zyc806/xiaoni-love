@@ -427,36 +427,70 @@
     root.setProperty('--text-h', Math.round(fontSize) + 'px');
   }
 
+  function makeLayer(w, h) {
+    var c = document.createElement('canvas');
+    c.width = Math.max(4, Math.round(w));
+    c.height = Math.max(4, Math.round(h));
+    var g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    try { g.imageSmoothingQuality = 'high'; } catch (e) {}
+    return c;
+  }
+
+  // 纯基础 API 模糊：多级降采样 + 多方向偏移叠加，完全不依赖 ctx.filter
   function drawBlurred() {
     bctx.setTransform(1, 0, 0, 1, 0, 0);
     bctx.clearRect(0, 0, blurred.width, blurred.height);
+    bctx.globalAlpha = 1;
+    bctx.imageSmoothingEnabled = true;
+    try { bctx.imageSmoothingQuality = 'high'; } catch (e) {}
 
+    var W = blurred.width, H = blurred.height;
+    if (!W || !H) return;
+
+    // 目标模糊半径（设备像素），随字号变化
     var radius = Math.max(16, fontSize * 0.24) * dpr;
 
-    var supported = true;
-    try { bctx.filter = 'blur(' + radius.toFixed(1) + 'px)'; } catch (e) { supported = false; }
-    if (supported && bctx.filter && bctx.filter !== 'none') {
-      bctx.drawImage(crisp, 0, 0);
-      bctx.filter = 'none';
-    } else {
-      // 兜底：多次抖动叠加近似模糊
-      var passes = 28, i, ang, rr;
-      bctx.globalAlpha = 0.055;
-      for (i = 0; i < passes; i++) {
-        ang = (i / passes) * Math.PI * 2;
-        rr = radius * (0.45 + 0.55 * Math.random());
-        bctx.drawImage(crisp, Math.cos(ang) * rr, Math.sin(ang) * rr);
+    // ① 一级降采样：缩到 1/8
+    var f = 8;
+    var sw = Math.max(8, Math.round(W / f));
+    var sh = Math.max(8, Math.round(H / f));
+    var lv1 = makeLayer(sw, sh);
+    var g1 = lv1.getContext('2d');
+
+    // 小图层内按比例缩小偏移量
+    var r1 = radius / f;
+    var RINGS = [[0.00, 1, 0.42], [0.30, 8, 0.10], [0.62, 8, 0.088], [0.95, 8, 0.076]];
+    var i, j, ratio, n, alpha, ang, dx, dy;
+    for (j = 0; j < RINGS.length; j++) {
+      ratio = RINGS[j][0]; n = RINGS[j][1]; alpha = RINGS[j][2];
+      g1.globalAlpha = alpha;
+      for (i = 0; i < n; i++) {
+        if (n === 1 && ratio === 0) { g1.drawImage(crisp, 0, 0, sw, sh); break; }
+        ang = (i / n) * Math.PI * 2 + ratio * 2.1;
+        dx = Math.cos(ang) * r1 * ratio;
+        dy = Math.sin(ang) * r1 * ratio;
+        g1.drawImage(crisp, dx, dy, sw, sh);
       }
-      // 缩略放大进一步柔化
-      var small = document.createElement('canvas');
-      small.width = Math.max(2, Math.round(blurred.width / 6));
-      small.height = Math.max(2, Math.round(blurred.height / 6));
-      small.getContext('2d').drawImage(blurred, 0, 0, small.width, small.height);
-      bctx.globalAlpha = 0.9;
-      bctx.imageSmoothingEnabled = true;
-      bctx.drawImage(small, 0, 0, blurred.width, blurred.height);
-      bctx.globalAlpha = 1;
     }
+
+    // ② 二级降采样：再缩一半，进一步柔化并消除插值硬边
+    // ③ 分两级放大回原尺寸（1/8 → 1/2 → 1），保证任何内核都是平滑插值
+    var mid = makeLayer(W / 2, H / 2);
+    mid.getContext('2d').drawImage(lv1, 0, 0, mid.width, mid.height);
+
+    // ④ 最终多方向小幅偏移叠加，抹平插值台阶、增强柔化
+    bctx.globalAlpha = 1;
+    bctx.drawImage(mid, 0, 0, W, H);
+    bctx.globalAlpha = 0.12;
+    for (i = 0; i < 8; i++) {
+      ang = (i / 8) * Math.PI * 2 + 0.3;
+      dx = Math.cos(ang) * radius * 0.30;
+      dy = Math.sin(ang) * radius * 0.30;
+      bctx.drawImage(mid, dx, dy, W, H);
+    }
+    bctx.globalAlpha = 1;
+    bctx.imageSmoothingEnabled = true;
   }
 
   /* ---------------- 合成与渲染 ---------------- */
