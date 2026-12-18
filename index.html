@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>小妮我爱你</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    overflow: hidden; background: #07040a;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+                 "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    touch-action: none;
+    user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  #scene {
+    display: block;
+    position: fixed; left: 0; top: 0;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  /* ---------------- 卡通装饰层 ---------------- */
+  :root {
+    --text-w: 420px;
+    --text-h: 110px;
+  }
+  #deco {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2;
+  }
+  #deco .ico {
+    position: absolute;
+    width: calc(var(--k, 3) * 1vmin);
+    height: calc(var(--k, 3) * 1vmin);
+    color: var(--c, #ff9ec7);
+    transform: translate(-50%, -50%) rotate(calc(var(--r, 0) * 1deg));
+    filter: drop-shadow(0 0 calc(var(--k, 3) * 0.5vmin) rgba(255, 120, 180, .35));
+  }
+  #deco .ico > .in {
+    width: 100%; height: 100%; display: block;
+    animation-delay: var(--d, 0s);
+    animation-duration: 6.4s;
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+  }
+  #deco .ico svg { width: 100%; height: 100%; display: block; }
+
+  .f-float   { animation-name: floatY; }
+  .f-sway    { animation-name: twinkle; animation-duration: 3.6s; }
+  .f-twinkle { animation-name: twinkleSoft; animation-duration: 2.8s; }
+
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50%      { transform: translateY(-13%) rotate(5deg); }
+  }
+  @keyframes twinkle {
+    0%, 100% { transform: scale(.9) rotate(-6deg); opacity: .5; }
+    50%      { transform: scale(1.08) rotate(6deg); opacity: 1; }
+  }
+  @keyframes twinkleSoft {
+    0%, 100% { transform: scale(.85); opacity: .35; }
+    50%      { transform: scale(1.15); opacity: .95; }
+  }
+
+  /* 猫耳（按文字宽高自动定位） */
+  #ears {
+    position: fixed; left: 50%; top: 50%;
+    width: var(--text-w); height: var(--text-h);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 3;
+  }
+  #ears .ear {
+    position: absolute;
+    width: calc(var(--text-h) * 0.40);
+    height: calc(var(--text-h) * 0.44);
+    top: calc(var(--text-h) * -0.24);
+    filter: drop-shadow(0 calc(var(--text-h) * 0.02) calc(var(--text-h) * 0.06) rgba(255, 120, 180, .45));
+  }
+  #ears .ear.l { left: 0%;  animation: earL 3.8s ease-in-out infinite; transform-origin: 50% 100%; }
+  #ears .ear.r { right: 0%; animation: earR 3.8s ease-in-out infinite; transform-origin: 50% 100%; }
+
+  @keyframes earL {
+    0%, 100% { transform: rotate(-20deg); }
+    50%      { transform: rotate(-11deg); }
+  }
+  @keyframes earR {
+    0%, 100% { transform: rotate(20deg); }
+    50%      { transform: rotate(11deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #deco .ico > .in, #ears .ear { animation: none !important; }
+  }
+
+  /* 控制栏 */
+  #panel {
+    position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: rgba(24, 14, 26, .58);
+    border: 1px solid rgba(255, 190, 225, .16);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 34px rgba(0, 0, 0, .45);
+    z-index: 10;
+  }
+  .btn {
+    appearance: none; border: 0; cursor: pointer;
+    font-family: inherit; font-size: 14px; letter-spacing: .06em;
+    color: #ffe6f2;
+    padding: 9px 18px; border-radius: 999px;
+    background: linear-gradient(135deg, rgba(255, 138, 184, .9), rgba(255, 190, 128, .82));
+    color: #35122a; font-weight: 700;
+    transition: transform .16s ease, filter .16s ease, box-shadow .16s ease;
+    box-shadow: 0 4px 16px rgba(255, 130, 180, .28);
+    white-space: nowrap;
+  }
+  .btn.ghost {
+    background: rgba(255, 255, 255, .07);
+    color: #ffd9ec;
+    box-shadow: none;
+    border: 1px solid rgba(255, 190, 225, .22);
+    font-weight: 500;
+  }
+  .btn:hover { filter: brightness(1.07); }
+  .btn:active { transform: scale(.95); }
+
+  #meter {
+    display: flex; align-items: center; gap: 9px;
+    color: rgba(255, 214, 236, .86);
+    font-size: 12px; letter-spacing: .08em;
+    padding-left: 4px; white-space: nowrap;
+  }
+  #track {
+    width: 76px; height: 5px; border-radius: 999px;
+    background: rgba(255, 255, 255, .13); overflow: hidden;
+  }
+  #bar {
+    height: 100%; width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ff9ec7, #ffd08d);
+    transition: width .12s linear;
+  }
+  #pct { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 420px) {
+    #panel { gap: 8px; padding: 9px 11px; }
+    .btn { padding: 8px 13px; font-size: 13px; }
+    #track { width: 52px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- 卡通装饰：猫耳 + 漂浮图案（不拦截指针，不影响涂抹） -->
+<div id="deco" aria-hidden="true">
+  <div id="ears">
+    <svg class="ear l" viewBox="0 0 100 100">
+      <defs><linearGradient id="earG1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc9e2"/><stop offset="1" stop-color="#ff8fbb"/></linearGradient></defs>
+      <path d="M50 8 L92 88 L8 88 Z" fill="url(#earG1)" stroke="#fffafd" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M50 40 L74 82 L26 82 Z" fill="#ff6fa8" stroke="#fffafd" stroke-width="5" stroke-linejoin="round"/>
+    </svg>
+    <svg class="ear r" viewBox="0 0 100 100">
+      <defs><linearGradient id="earG2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc9e2"/><stop offset="1" stop-color="#ff8fbb"/></linearGradient></defs>
+      <path d="M50 8 L92 88 L8 88 Z" fill="url(#earG2)" stroke="#fffafd" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M50 40 L74 82 L26 82 Z" fill="#ff6fa8" stroke="#fffafd" stroke-width="5" stroke-linejoin="round"/>
+    </svg>
+  </div>
+</div>
+
+<div id="panel">
+  <button class="btn" id="btnReset" type="button">复原模糊</button>
+  <button class="btn ghost" id="btnAll" type="button">全部擦除</button>
+  <div id="meter">
+    <span>已擦除</span>
+    <div id="track"><div id="bar"></div></div>
+    <span id="pct">0%</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var TEXT = '小妮我爱你';
+  // 圆润卡通字体栈：macOS / iOS 优先系统圆体，Windows 回退雅黑黑体
+  var FONT_STACK = '"Yuanti SC", "YuanTi SC", STYuanti, "STYuanti-SC-Regular", "Hiragino Maru Gothic ProN", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif';
+  var CHAR_SPACING = 0.26;  // 字间距（相对字号）
+  var OUTLINE = 0.20;       // 卡通描边厚度（相对字号）
+
+  var canvas = document.getElementById('scene');
+  var ctx = canvas.getContext('2d');
+  var barEl = document.getElementById('bar');
+  var pctEl = document.getElementById('pct');
+
+  // 离屏画布
+  var crisp = document.createElement('canvas');   // 清晰文字
+  var cctx = crisp.getContext('2d');
+  var blurred = document.createElement('canvas'); // 模糊文字
+  var bctx = blurred.getContext('2d');
+  var mask = document.createElement('canvas');    // 已擦除区域（alpha = 1 表示已擦）
+  var mctx = mask.getContext('2d');
+  var tmpc = document.createElement('canvas');    // 合成临时层
+  var tctx = tmpc.getContext('2d');
+  var bg = document.createElement('canvas');      // 背景缓存
+  var bgctx = bg.getContext('2d');
+  var sample = document.createElement('canvas');  // 进度采样
+  sample.width = 96; sample.height = 60;
+  var sctx = sample.getContext('2d', { willReadFrequently: true });
+
+  var W = 0, H = 0, dpr = 1;
+  var fontSize = 200, brush = 48;
+  var hasRevealed = false;
+  var dirty = true, frameNo = 0;
+  var pointers = new Map();
+
+  /* ---------------- 卡通装饰图案 ---------------- */
+
+  var SHAPES = {
+    heart: '<svg viewBox="0 0 32 30"><path d="M16 28.4S2.4 19.9 2.4 11.2C2.4 6.4 6.2 2.6 10.9 2.6c2.9 0 5.1 1.7 5.1 1.7s2.2-1.7 5.1-1.7c4.7 0 8.5 3.8 8.5 8.6C29.6 19.9 16 28.4 16 28.4Z" fill="currentColor" stroke="#fffafd" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="M12 1.9l3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5.1-5 7-1z" fill="currentColor" stroke="#fffafd" stroke-width="2" stroke-linejoin="round" paint-order="stroke"/></svg>',
+    sparkle: '<svg viewBox="0 0 24 24"><path d="M12 1.4l2.3 7.4 7.4 2.3-7.4 2.3-2.3 7.4-2.3-7.4L2.3 11.1l7.4-2.3z" fill="currentColor" stroke="#fffafd" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke"/></svg>',
+    cloud: '<svg viewBox="0 0 48 30"><path d="M24 27H13.2C8.1 27 4 22.9 4 17.9c0-4.4 3.4-8.1 7.7-8.4C13.3 5.3 18.3 1.8 24 1.8c6.9 0 12.5 5.4 12.8 12.2 3 .7 4.9 3.3 4.9 6.3 0 3.7-3 6.7-6.7 6.7H24Z" fill="currentColor" stroke="#fffafd" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/></svg>',
+    dot: '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="2.8" fill="currentColor"/></svg>'
+  };
+
+  // x / y 为视口百分比，k 为尺寸系数（1k = 1vmin），r 为静态旋转角，d 为动画相位
+  var DECO = [
+    { s: 'heart',   x: 6,  y: 15, k: 4.6, c: '#ff8fbb', r: -14, d: 0,     a: 'f-float' },
+    { s: 'heart',   x: 90, y: 23, k: 3.2, c: '#ff9ec7', r: 12,  d: -1.4,  a: 'f-float' },
+    { s: 'heart',   x: 10, y: 76, k: 2.8, c: '#ff7fae', r: -8,  d: -2.6,  a: 'f-float' },
+    { s: 'heart',   x: 85, y: 80, k: 3.6, c: '#ffa8ce', r: 16,  d: -0.8,  a: 'f-float' },
+    { s: 'star',    x: 17, y: 10, k: 3.4, c: '#ffd479', r: 0,   d: -0.4,  a: 'f-sway' },
+    { s: 'star',    x: 77, y: 13, k: 2.4, c: '#ffe08a', r: 14,  d: -1.9,  a: 'f-sway' },
+    { s: 'star',    x: 67, y: 85, k: 3.0, c: '#ffd479', r: -10, d: -3.1,  a: 'f-sway' },
+    { s: 'star',    x: 25, y: 87, k: 2.6, c: '#ffe6a7', r: 8,   d: -2.2,  a: 'f-sway' },
+    { s: 'sparkle', x: 32, y: 19, k: 2.0, c: '#ffeab0', r: 0,   d: -1.1,  a: 'f-twinkle' },
+    { s: 'sparkle', x: 63, y: 21, k: 1.6, c: '#fff0c4', r: 0,   d: -2.9,  a: 'f-twinkle' },
+    { s: 'sparkle', x: 45, y: 82, k: 1.8, c: '#ffeab0', r: 0,   d: -0.6,  a: 'f-twinkle' },
+    { s: 'sparkle', x: 73, y: 71, k: 1.5, c: '#fff0c4', r: 0,   d: -2.0,  a: 'f-twinkle' },
+    { s: 'cloud',   x: 9,  y: 33, k: 9.0, c: '#ffd9ec', r: -2,  d: -1.5,  a: 'f-float', o: 0.30 },
+    { s: 'cloud',   x: 89, y: 65, k: 8.0, c: '#ffd9ec', r: 3,   d: -2.4,  a: 'f-float', o: 0.24 },
+    { s: 'dot',     x: 12, y: 25, k: 1.0, c: '#ffc6de', r: 0,   d: -0.2,  a: 'f-twinkle' },
+    { s: 'dot',     x: 88, y: 37, k: 1.2, c: '#ffe0b8', r: 0,   d: -1.3,  a: 'f-twinkle' },
+    { s: 'dot',     x: 20, y: 66, k: 0.9, c: '#ffe0b8', r: 0,   d: -2.7,  a: 'f-twinkle' },
+    { s: 'dot',     x: 80, y: 59, k: 1.1, c: '#ffc6de', r: 0,   d: -0.9,  a: 'f-twinkle' },
+    { s: 'dot',     x: 38, y: 13, k: 0.8, c: '#ffc6de', r: 0,   d: -1.8,  a: 'f-twinkle' },
+    { s: 'dot',     x: 57, y: 88, k: 1.0, c: '#ffe0b8', r: 0,   d: -3.4,  a: 'f-twinkle' }
+  ];
+
+  function buildDeco() {
+    var host = document.getElementById('deco');
+    if (!host || host.getAttribute('data-built') === '1') return;
+    host.setAttribute('data-built', '1');
+    var frag = document.createDocumentFragment();
+    DECO.forEach(function (it) {
+      var el = document.createElement('div');
+      el.className = 'ico';
+      el.style.left = it.x + '%';
+      el.style.top = it.y + '%';
+      el.style.setProperty('--k', it.k);
+      el.style.setProperty('--c', it.c);
+      el.style.setProperty('--r', it.r || 0);
+      el.style.setProperty('--d', (it.d || 0) + 's');
+      if (it.o) el.style.opacity = it.o;
+      var inner = document.createElement('div');
+      inner.className = 'in ' + (it.a || 'f-float');
+      inner.innerHTML = SHAPES[it.s] || '';
+      el.appendChild(inner);
+      frag.appendChild(el);
+    });
+    host.appendChild(frag);
+  }
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  /* ---------------- 尺寸与内容构建 ---------------- */
+
+  function setupSizes() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+
+    [crisp, blurred, mask, tmpc, bg].forEach(function (c) {
+      c.width = Math.round(W * dpr);
+      c.height = Math.round(H * dpr);
+    });
+
+    // 画布尺寸变化会重置变换，重新设置
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    brush = clamp(Math.min(W, H) * 0.062, 26, 78);
+  }
+
+  function computeFontSize(g) {
+    var maxW = Math.min(W * 0.80, 1000);
+    var maxH = Math.min(H * 0.30, 380);
+    var size = Math.min(maxW / (TEXT.length * (1 + CHAR_SPACING)), maxH);
+    g.font = '900 ' + size + 'px ' + FONT_STACK;
+    // 按单字宽度精确校正：字符宽 + 字间距 + 两侧描边外扩
+    var charW = 0;
+    for (var i = 0; i < TEXT.length; i++) {
+      charW += g.measureText(TEXT.charAt(i)).width;
+    }
+    var total = charW + (TEXT.length - 1) * size * CHAR_SPACING + size * OUTLINE;
+    if (total > maxW) size = size * (maxW / total);
+    return Math.max(32, Math.floor(size));
+  }
+
+  function drawBackground() {
+    var w = bg.width, h = bg.height;
+    bgctx.setTransform(1, 0, 0, 1, 0, 0);
+    bgctx.clearRect(0, 0, w, h);
+
+    var base = bgctx.createLinearGradient(0, 0, 0, h);
+    base.addColorStop(0, '#0c0610');
+    base.addColorStop(0.45, '#140a17');
+    base.addColorStop(1, '#05030a');
+    bgctx.fillStyle = base;
+    bgctx.fillRect(0, 0, w, h);
+
+    // 中央心形暖光
+    var cx = w / 2, cy = h / 2, r = Math.max(w, h) * 0.62;
+    var glow = bgctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    glow.addColorStop(0, 'rgba(255, 108, 168, 0.12)');
+    glow.addColorStop(0.42, 'rgba(180, 72, 150, 0.09)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    bgctx.fillStyle = glow;
+    bgctx.fillRect(0, 0, w, h);
+
+    // 四角压暗
+    var vig = bgctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.28, cx, cy, Math.max(w, h) * 0.86);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.62)');
+    bgctx.fillStyle = vig;
+    bgctx.fillRect(0, 0, w, h);
+  }
+
+  function drawCrisp() {
+    cctx.setTransform(1, 0, 0, 1, 0, 0);
+    cctx.clearRect(0, 0, crisp.width, crisp.height);
+    cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    fontSize = computeFontSize(cctx);
+    var cy = H / 2;
+
+    cctx.textAlign = 'center';
+    cctx.textBaseline = 'middle';
+    cctx.lineJoin = 'round';
+    cctx.lineCap = 'round';
+    cctx.font = '900 ' + fontSize + 'px ' + FONT_STACK;
+    try { cctx.letterSpacing = '0px'; } catch (e) {}
+
+    var chars = TEXT.split('');
+    var spacing = fontSize * CHAR_SPACING;
+    var widths = chars.map(function (ch) { return cctx.measureText(ch).width; });
+    var total = widths.reduce(function (a, b) { return a + b; }, 0) + spacing * (chars.length - 1);
+    var x = W / 2 - total / 2;
+
+    // 糖果色渐变（饱和偏深，避免高光泛白）
+    var grad = cctx.createLinearGradient(W / 2 - total / 2, cy - fontSize * 0.62,
+                                         W / 2 + total / 2, cy + fontSize * 0.62);
+    grad.addColorStop(0.00, '#ff86b8');
+    grad.addColorStop(0.22, '#ff4f92');
+    grad.addColorStop(0.46, '#e52463');
+    grad.addColorStop(0.68, '#ff3c7e');
+    grad.addColorStop(0.86, '#f2611f');
+    grad.addColorStop(1.00, '#cc7a14');
+
+    // 每个字独立的俏皮倾斜与上下错落
+    var tilts = [-7, 5, -3, 6, -6];
+    var lifts = [0.026, -0.042, 0.016, -0.030, 0.030];
+
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      var cxc = x + widths[i] / 2;
+      var dy = fontSize * (lifts[i] || 0);
+      var ang = (tilts[i] || 0) * Math.PI / 180;
+
+      cctx.save();
+      cctx.translate(cxc, cy + dy);
+      cctx.rotate(ang);
+
+      // ① 深玫红外圈描边（与暗底、与内层形成清晰轮廓，不再发光）
+      cctx.shadowColor = 'rgba(70, 4, 34, 0.55)';
+      cctx.shadowBlur = fontSize * 0.06;
+      cctx.shadowOffsetY = fontSize * 0.02;
+      cctx.strokeStyle = '#a81f57';
+      cctx.lineWidth = fontSize * OUTLINE;
+      cctx.strokeText(ch, 0, 0);
+
+      // ② 极细奶白内边（仅做层次，不再形成白色主体）
+      cctx.shadowColor = 'transparent';
+      cctx.shadowBlur = 0;
+      cctx.shadowOffsetY = 0;
+      cctx.strokeStyle = '#fff7f2';
+      cctx.lineWidth = fontSize * (OUTLINE - 0.175);
+      cctx.strokeText(ch, 0, 0);
+
+      // ③ 深糖果色填充
+      cctx.shadowBlur = 0;
+      cctx.shadowColor = 'transparent';
+      cctx.fillStyle = grad;
+      cctx.fillText(ch, 0, 0);
+
+      cctx.restore();
+      x += widths[i] + spacing;
+    }
+
+    // 同步给装饰层使用（猫耳按文字宽高定位）
+    var root = document.documentElement.style;
+    root.setProperty('--text-w', Math.round(total + fontSize * OUTLINE) + 'px');
+    root.setProperty('--text-h', Math.round(fontSize) + 'px');
+  }
+
+  function drawBlurred() {
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.clearRect(0, 0, blurred.width, blurred.height);
+
+    var radius = Math.max(16, fontSize * 0.24) * dpr;
+
+    var supported = true;
+    try { bctx.filter = 'blur(' + radius.toFixed(1) + 'px)'; } catch (e) { supported = false; }
+    if (supported && bctx.filter && bctx.filter !== 'none') {
+      bctx.drawImage(crisp, 0, 0);
+      bctx.filter = 'none';
+    } else {
+      // 兜底：多次抖动叠加近似模糊
+      var passes = 28, i, ang, rr;
+      bctx.globalAlpha = 0.055;
+      for (i = 0; i < passes; i++) {
+        ang = (i / passes) * Math.PI * 2;
+        rr = radius * (0.45 + 0.55 * Math.random());
+        bctx.drawImage(crisp, Math.cos(ang) * rr, Math.sin(ang) * rr);
+      }
+      // 缩略放大进一步柔化
+      var small = document.createElement('canvas');
+      small.width = Math.max(2, Math.round(blurred.width / 6));
+      small.height = Math.max(2, Math.round(blurred.height / 6));
+      small.getContext('2d').drawImage(blurred, 0, 0, small.width, small.height);
+      bctx.globalAlpha = 0.9;
+      bctx.imageSmoothingEnabled = true;
+      bctx.drawImage(small, 0, 0, blurred.width, blurred.height);
+      bctx.globalAlpha = 1;
+    }
+  }
+
+  /* ---------------- 合成与渲染 ---------------- */
+
+  function composite() {
+    // 1. 清晰文字按遮罩裁剪
+    tctx.setTransform(1, 0, 0, 1, 0, 0);
+    tctx.clearRect(0, 0, tmpc.width, tmpc.height);
+    if (hasRevealed) {
+      tctx.drawImage(crisp, 0, 0);
+      tctx.globalCompositeOperation = 'destination-in';
+      tctx.drawImage(mask, 0, 0);
+      tctx.globalCompositeOperation = 'source-over';
+    }
+
+    // 2. 主画布：背景 + 模糊层 + 擦除层
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bg, 0, 0);
+    ctx.drawImage(blurred, 0, 0);
+    if (hasRevealed) ctx.drawImage(tmpc, 0, 0);
+  }
+
+  function updateProgress() {
+    if (!hasRevealed) {
+      barEl.style.width = '0%';
+      pctEl.textContent = '0%';
+      return;
+    }
+    sctx.clearRect(0, 0, sample.width, sample.height);
+    sctx.drawImage(mask, 0, 0, sample.width, sample.height);
+    var data = sctx.getImageData(0, 0, sample.width, sample.height).data;
+    var hit = 0, total = sample.width * sample.height;
+    for (var i = 3; i < data.length; i += 4) {
+      if (data[i] > 18) hit++;
+    }
+    var ratio = hit / total;
+    // 以文字大致覆盖区域（约 42% 面积）为基准换算，观感更接近“擦了多少”
+    var shown = clamp(ratio / 0.42, 0, 1);
+    var p = Math.round(shown * 100);
+    barEl.style.width = p + '%';
+    pctEl.textContent = p + '%';
+  }
+
+  function markDirty() { dirty = true; }
+
+  function loop() {
+    if (dirty) {
+      dirty = false;
+      composite();
+      if (++frameNo % 5 === 0) updateProgress();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------------- 涂抹 ---------------- */
+
+  function stamp(x, y, r) {
+    var g = mctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0.00, 'rgba(255,255,255,1)');
+    g.addColorStop(0.55, 'rgba(255,255,255,0.96)');
+    g.addColorStop(0.82, 'rgba(255,255,255,0.55)');
+    g.addColorStop(1.00, 'rgba(255,255,255,0)');
+    mctx.fillStyle = g;
+    mctx.beginPath();
+    mctx.arc(x, y, r, 0, Math.PI * 2);
+    mctx.fill();
+  }
+
+  function strokeTo(p, x, y) {
+    var dx = x - p.x, dy = y - p.y;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < 0.8) { stamp(x, y, brush); return; }
+    var step = Math.max(2, brush * 0.16);
+    var n = Math.min(220, Math.ceil(dist / step));
+    for (var i = 1; i <= n; i++) {
+      stamp(p.x + (dx * i) / n, p.y + (dy * i) / n, brush);
+    }
+    p.x = x; p.y = y;
+  }
+
+  function localPoint(e) {
+    var rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function onDown(e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    var pt = localPoint(e);
+    pointers.set(e.pointerId, pt);
+    stamp(pt.x, pt.y, brush);
+    hasRevealed = true;
+    markDirty();
+    e.preventDefault();
+  }
+
+  function onMove(e) {
+    var p = pointers.get(e.pointerId);
+    if (!p) return;
+    var events = [e];
+    if (typeof e.getCoalescedEvents === 'function') {
+      try {
+        var ce = e.getCoalescedEvents();
+        if (ce && ce.length) events = ce;
+      } catch (err) {}
+    }
+    for (var i = 0; i < events.length; i++) {
+      var pt = localPoint(events[i]);
+      strokeTo(p, pt.x, pt.y);
+    }
+    hasRevealed = true;
+    markDirty();
+    e.preventDefault();
+  }
+
+  function onUp(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) updateProgress();
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+  }
+
+  /* ---------------- 控制 ---------------- */
+
+  function resetAll() {
+    mctx.save();
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.clearRect(0, 0, mask.width, mask.height);
+    mctx.restore();
+    hasRevealed = false;
+    pointers.clear();
+    updateProgress();
+    markDirty();
+  }
+
+  function revealAll() {
+    mctx.save();
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.fillStyle = 'rgba(255,255,255,1)';
+    mctx.fillRect(0, 0, mask.width, mask.height);
+    mctx.restore();
+    hasRevealed = true;
+    updateProgress();
+    markDirty();
+  }
+
+  /* ---------------- 初始化 ---------------- */
+
+  function rebuild() {
+    setupSizes();
+    drawBackground();
+    drawCrisp();
+    drawBlurred();
+    hasRevealed = false;
+    updateProgress();
+    markDirty();
+  }
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(rebuild, 160);
+  });
+  window.addEventListener('orientationchange', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(rebuild, 260);
+  });
+
+  canvas.addEventListener('pointerdown', onDown, { passive: false });
+  canvas.addEventListener('pointermove', onMove, { passive: false });
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // 兼容极旧环境（无 Pointer Events）
+  if (!window.PointerEvent) {
+    canvas.addEventListener('mousedown', function (e) { onDown(Object.assign({ pointerId: 'm', clientX: e.clientX, clientY: e.clientY, button: e.button }, {})); });
+    canvas.addEventListener('mousemove', function (e) { onMove({ pointerId: 'm', clientX: e.clientX, clientY: e.clientY, getCoalescedEvents: null }); });
+    window.addEventListener('mouseup', function () { pointers.delete('m'); updateProgress(); });
+    canvas.addEventListener('touchstart', function (e) {
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i];
+        onDown({ pointerId: 't' + t.identifier, clientX: t.clientX, clientY: t.clientY, pointerType: 'touch' });
+      }
+      e.preventDefault();
+    }, { passive: false });
+    canvas.addEventListener('touchmove', function (e) {
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i];
+        onMove({ pointerId: 't' + t.identifier, clientX: t.clientX, clientY: t.clientY });
+      }
+      e.preventDefault();
+    }, { passive: false });
+    canvas.addEventListener('touchend', function (e) {
+      for (var i = 0; i < e.changedTouches.length; i++) pointers.delete('t' + e.changedTouches[i].identifier);
+      updateProgress();
+    });
+  }
+
+  document.getElementById('btnReset').addEventListener('click', resetAll);
+  document.getElementById('btnAll').addEventListener('click', revealAll);
+
+  buildDeco();
+  rebuild();
+  requestAnimationFrame(loop);
+
+  // 字体就绪后重绘，避免首帧字宽测量偏差
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () {
+      drawCrisp();
+      drawBlurred();
+      markDirty();
+    });
+  }
+})();
+</script>
+</body>
+</html>
